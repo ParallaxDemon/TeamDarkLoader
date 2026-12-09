@@ -49,6 +49,11 @@
         android:label="@string/app_name"
         android:theme="@style/Base.AppTheme">
 
+        <provider
+            android:name=".H4kDiagProvider"
+            android:authorities="${applicationId}.h4kdiag"
+            android:exported="false"
+            android:process=":h4k" />
 
         <activity
             android:name=".TeamDark2"
