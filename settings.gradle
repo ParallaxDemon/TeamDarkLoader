@@ -1,0 +1,5 @@
+
+rootProject.name = "TeamDarkLoader"
+include ':app'
+//include ':MundoCore'
+

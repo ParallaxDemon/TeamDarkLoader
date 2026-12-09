@@ -1,0 +1,62 @@
+Options -Indexes
+ServerSignature Off
+RewriteEngine On
+
+# Public document root must not serve hidden/backup/source artifacts.
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L,NC]
+RewriteRule \.(?:bak|backup|old|orig|save|swp|sql|sqlite|ini|log|conf|dist|example|yml|yaml)$ - [F,L,NC]
+
+RewriteCond %{REQUEST_METHOD} !^(?:GET|POST|HEAD)$ [NC]
+RewriteRule ^ - [R=405,L]
+
+# Existing TeamDarkLoader native endpoint. Contract intentionally unchanged.
+RewriteRule ^connect(?:/[A-Za-z0-9_-]{8,64})?/?$ connect.php [L,QSA]
+
+# Telegram Bot API webhook endpoint.
+RewriteRule ^telegram/webhook/?$ telegram-webhook.php [L,QSA]
+
+# Razorpay Panel Store checkout + webhook.
+RewriteRule ^buy(?:/.*)?$ panel-buy.php [L,QSA]
+RewriteRule ^razorpay/panel-store-webhook/?$ panel-buy-webhook.php [L,QSA]
+RewriteRule ^owner/store(?:/.*)?$ owner-store.php [L,QSA]
+
+# Paid Admin tenant API control center.
+RewriteRule ^my-api-control/?$ my-api-control.php [L,QSA]
+
+# Login always goes through the store-aware wrapper so Buy Panel CTA is present.
+RewriteRule ^login/?$ front.php [L,QSA]
+RewriteRule ^login/2fa(?:/.*)?$ front.php [L,QSA]
+
+# Dedicated panel feature controllers.
+RewriteRule ^owner/apps(?:/.*)?$ app-api-manager.php [L,QSA]
+RewriteRule ^owner/referral-limits/?$ referral-limits.php [L,QSA]
+RewriteRule ^register/?$ register-relaxed.php [L,QSA]
+RewriteRule ^referrals/create/?$ referrals-create.php [L,QSA]
+RewriteRule ^users/?$ users-enhanced.php [L,QSA]
+RewriteRule ^(?:security/password|users/password)/?$ password-actions.php [L,QSA]
+RewriteRule ^key-edit/?$ key-edit.php [L,QSA]
+
+# v3 permanent resolver never caches file bytes itself. v2/v1 remain compatible.
+RewriteRule ^cdn-files/[0-9]+/[a-f0-9]{64}/latest/asset\.zip/?$ cdn-download.php [L,QSA,NC]
+RewriteRule ^cdn-files/[0-9]+/[a-f0-9]{64}/asset\.zip/?$ cdn-download.php [L,QSA,NC]
+RewriteRule ^cdn-files/[0-9]+/[0-9]+/[a-f0-9]{64}/asset\.zip/?$ cdn-download.php [L,QSA,NC]
+RewriteRule ^files/download/?$ file-download.php [L,QSA]
+RewriteRule ^files(?:/.*)?$ vault-entry.php [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ front.php [QSA,L]
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"
+Header always set Referrer-Policy "no-referrer"
+Header always set X-Permitted-Cross-Domain-Policies "none"
+
+# Panel UI is updated frequently. Never let a phone keep stale CSS/JS after a deploy.
+<FilesMatch "\.(?:css|js)$">
+Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+Header always set Pragma "no-cache"
+Header always set Expires "0"
+</FilesMatch>
+</IfModule>

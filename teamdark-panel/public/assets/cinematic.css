@@ -1,0 +1,12 @@
+/* TEAM DARK — splash/cinematic opening permanently removed.
+   This file intentionally contains no animation. Legacy controls/links are hidden
+   so stale markup cannot expose or reactivate the retired splash feature. */
+[data-site-splash],
+[data-splash-control],
+.splash-mini-preview,
+.sidebar a[href*="splash"]{
+  display:none!important;
+}
+body.splash-open{
+  overflow:auto!important;
+}

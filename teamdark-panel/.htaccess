@@ -1,0 +1,70 @@
+Options -Indexes
+ServerSignature Off
+
+RewriteEngine On
+
+# Deny hidden files/directories except ACME .well-known challenges.
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L,NC]
+
+# Never expose private application/configuration/source paths.
+RewriteRule ^(?:app|database|bin|storage|vendor|tests|docs-src)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:\.env(?:\..*)?|composer\.(?:json|lock)|README\.md|NATIVE_AUTH_DEPLOY\.md)$ - [F,L,NC]
+
+# Deny common backup/source/config artifacts if accidentally uploaded.
+RewriteRule \.(?:bak|backup|old|orig|save|swp|sql|sqlite|ini|log|conf|dist|example|yml|yaml)$ - [F,L,NC]
+
+# Only the methods used by the panel are accepted.
+RewriteCond %{REQUEST_METHOD} !^(?:GET|POST|HEAD)$ [NC]
+RewriteRule ^ - [R=405,L]
+
+# Existing TeamDarkLoader native endpoint. Contract intentionally unchanged.
+RewriteRule ^connect(?:/[A-Za-z0-9_-]{8,64})?/?$ public/connect.php [L,QSA]
+
+# Telegram Bot API webhook endpoint.
+RewriteRule ^telegram/webhook/?$ public/telegram-webhook.php [L,QSA]
+
+# Razorpay Panel Store checkout + webhook.
+RewriteRule ^buy(?:/.*)?$ public/panel-buy.php [L,QSA]
+RewriteRule ^razorpay/panel-store-webhook/?$ public/panel-buy-webhook.php [L,QSA]
+RewriteRule ^owner/store(?:/.*)?$ public/owner-store.php [L,QSA]
+
+# Paid Admin tenant API control center.
+RewriteRule ^my-api-control/?$ public/my-api-control.php [L,QSA]
+
+# Login always goes through the store-aware wrapper so Buy Panel CTA is present.
+RewriteRule ^login/?$ public/front.php [L,QSA]
+RewriteRule ^login/2fa(?:/.*)?$ public/front.php [L,QSA]
+
+# Dedicated panel feature controllers.
+RewriteRule ^owner/apps(?:/.*)?$ public/app-api-manager.php [L,QSA]
+RewriteRule ^owner/referral-limits/?$ public/referral-limits.php [L,QSA]
+RewriteRule ^register/?$ public/register-relaxed.php [L,QSA]
+RewriteRule ^referrals/create/?$ public/referrals-create.php [L,QSA]
+RewriteRule ^users/?$ public/users-enhanced.php [L,QSA]
+RewriteRule ^(?:security/password|users/password)/?$ public/password-actions.php [L,QSA]
+RewriteRule ^key-edit/?$ public/key-edit.php [L,QSA]
+
+# v3 permanent resolver never caches file bytes itself. v2/v1 remain compatible.
+RewriteRule ^cdn-files/[0-9]+/[a-f0-9]{64}/latest/asset\.zip/?$ public/cdn-download.php [L,QSA,NC]
+RewriteRule ^cdn-files/[0-9]+/[a-f0-9]{64}/asset\.zip/?$ public/cdn-download.php [L,QSA,NC]
+RewriteRule ^cdn-files/[0-9]+/[0-9]+/[a-f0-9]{64}/asset\.zip/?$ public/cdn-download.php [L,QSA,NC]
+RewriteRule ^files/download/?$ public/file-download.php [L,QSA]
+RewriteRule ^files(?:/.*)?$ public/vault-entry.php [L,QSA]
+
+# Serve static public assets when the hosting document root is teamdark-panel/.
+RewriteRule ^assets/(.*)$ public/assets/$1 [L,NC]
+
+# Let requests that are already inside /public continue normally.
+RewriteRule ^public(?:/|$) - [L]
+
+# Shared-hosting fallback: route UI/API routes through the production crash logger wrapper.
+# index-debug.php loads front.php, which keeps store UI/rental checks active.
+RewriteRule ^$ public/index-debug.php [QSA,L]
+RewriteRule ^.*$ public/index-debug.php [QSA,L]
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set X-Permitted-Cross-Domain-Policies "none"
+</IfModule>

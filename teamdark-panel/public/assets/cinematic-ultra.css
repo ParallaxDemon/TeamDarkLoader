@@ -1,0 +1,7 @@
+/* TEAM DARK — retired cinematic splash asset. Intentionally animation-free. */
+[data-site-splash],
+[data-splash-control],
+.splash-mini-preview,
+.sidebar a[href*="splash"]{
+  display:none!important;
+}

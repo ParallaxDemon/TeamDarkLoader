@@ -1,0 +1,363 @@
+name: Build FeaturesticBox SDK + TeamDarkLoader
+
+run-name: TeamDarkLoader + signed social permissions SDK ${{ inputs.sdk_ref || '9dce207906ca9bc0d68a32d9cd7dd346e6e0bfa8' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      sdk_ref:
+        description: "FeaturesticBox SDK ref/branch"
+        required: false
+        default: "main"
+  push:
+    branches:
+      - TeamDarkLoader
+    paths:
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - '.github/workflows/build-teamdark-sdk-loader.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: teamdark-loader-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build FeaturesticBox AAR and TeamDarkLoader APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 70
+
+    env:
+      SDK_REPO: ZayYadav/FeaturesticBox-SDK-Fixed
+      SDK_REF: ${{ inputs.sdk_ref || '9dce207906ca9bc0d68a32d9cd7dd346e6e0bfa8' }}
+      SDK_CHECKOUT_DIR: _featurestic_sdk
+      SDK_PROJECT_DIR: _featurestic_sdk
+      SDK_MODULE: FeaturesticBox
+      SDK_MODULE_DIR: FeaturesticBox
+      APP_AAR_PATH: app/libs/FeaturesticBox-release.aar
+      SDK_NDK_VERSION: 27.2.12479018
+      APP_NDK_VERSION: 24.0.8215888
+      APP_CMAKE_VERSION: 3.22.1
+      TEAM_DARK_KEY_ALIAS: TeamDarkParallax
+      TEAM_DARK_EXPECTED_CERT_SHA256: 95D42274430C198E20056DA00E5E4DCAFD5935D93D2E4380E2788B1B7FF8A32F
+
+    steps:
+      - name: Checkout TeamDarkLoader
+        uses: actions/checkout@v4
+
+      - name: Verify SDK repository read access
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PARALLAX_SDK_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/${SDK_REPO}" --jq '.full_name' >/dev/null 2>&1; then
+            echo "::error::Cannot read ${SDK_REPO}. Once the SDK is private, configure PARALLAX_SDK_READ_TOKEN with read access to that private repository." >&2
+            exit 1
+          fi
+
+      - name: Checkout TeamDark SDK source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SDK_REPO }}
+          token: ${{ secrets.PARALLAX_SDK_READ_TOKEN || github.token }}
+          ref: ${{ env.SDK_REF }}
+          path: ${{ env.SDK_CHECKOUT_DIR }}
+          fetch-depth: 1
+
+      - name: Verify FeaturesticBox security integration source
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_SHA="$(git -C "${SDK_CHECKOUT_DIR}" rev-parse HEAD)"
+          echo "FeaturesticBox source: $SDK_SHA"
+          # Require an exact, audited server-controlled login SDK for this release.
+          test "$SDK_SHA" = "9dce207906ca9bc0d68a32d9cd7dd346e6e0bfa8" || {
+            echo "::error::Expected audited SDK commit 9dce207906ca9bc0d68a32d9cd7dd346e6e0bfa8, got $SDK_SHA. Update this workflow's source revision deliberately before building a different SDK." >&2
+            exit 1
+          }
+          SIGNED_CPP="${SDK_PROJECT_DIR}/FeaturesticBox/src/main/cpp/FeaturesticSignedEntitlement.cpp"
+          SIGNED_POLICY="${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/com/featurestic/box/security/SdkLoginPolicy.java"
+          test -s "$SIGNED_POLICY"
+          grep -Fq 'case 0x1108: feature = 2' "$SIGNED_CPP"
+          grep -Fq 'case 0x1109: feature = 4' "$SIGNED_CPP"
+          grep -Fq 'case 0x110A: feature = 8' "$SIGNED_CPP"
+          grep -Fq 'Parallax1.isSdkOperationAuthorized(operation)' "$SIGNED_POLICY"
+          test -f "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/cpp/FeaturesticSignedEntitlement.cpp"
+          grep -Fq 'const val SDK_VERSION = 4' "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/android/MetaCore/Parallax2.kt"
+          test -f "${SDK_PROJECT_DIR}/panels/sdk-panel/connect.php"
+          # The loader must never receive the retired NOVA window from an old SDK.
+          test ! -f "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/com/featurestic/box/compat/overlay/NovaControlCenter.java"
+          grep -Fq 'FeaturesticOverlayManager.refreshFloatingOverlay(activity)' "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/com/featurestic/box/compat/overlay/FloatingSdkControls.java"
+          grep -Fq 'Parallax3.allowed(Parallax3.FLOATING_WINDOW)' "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/com/featurestic/box/FeaturesticOverlayManager.java"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          # NDK downloads can occasionally fail with a truncated ZIP on
+          # GitHub-hosted runners. Retry only environment provisioning;
+          # never change SDK signing, activation, or libbgmi.so behavior.
+          for attempt in 1 2 3; do
+            if sdkmanager --install \
+              "platform-tools" \
+              "platforms;android-34" \
+              "platforms;android-36" \
+              "build-tools;34.0.0" \
+              "build-tools;36.0.0" \
+              "ndk;${SDK_NDK_VERSION}" \
+              "ndk;${APP_NDK_VERSION}" \
+              "cmake;${APP_CMAKE_VERSION}"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Android SDK/NDK provisioning failed after three attempts" >&2
+              exit 1
+            fi
+            echo "Retrying Android SDK/NDK installation (attempt $((attempt+1))/3)" >&2
+            sleep 12
+          done
+          test -d "${ANDROID_HOME}/ndk/${SDK_NDK_VERSION}"
+          test -d "${ANDROID_HOME}/ndk/${APP_NDK_VERSION}"
+
+      - name: Configure Gradle projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > "${SDK_PROJECT_DIR}/local.properties"
+          chmod +x ./gradlew
+          chmod +x "${SDK_PROJECT_DIR}/gradlew"
+
+      - name: Record source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-integration-info
+          SDK_SHA="$(git -C "${SDK_CHECKOUT_DIR}" rev-parse HEAD)"
+          LOADER_SHA="$(git rev-parse HEAD)"
+          {
+            echo "sdk_repository=${SDK_REPO}"
+            echo "sdk_ref=${SDK_REF}"
+            echo "sdk_sha=${SDK_SHA}"
+            echo "loader_sha=${LOADER_SHA}"
+          } | tee build-integration-info/source-revisions.txt
+
+      - name: Verify preserved loader signing and custom runtime contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -R -F 'SDK-42972537C8A3D970CB7839D2' app/src/main >/dev/null
+          grep -R -F 'libbgmi.so' app/src/main/java >/dev/null
+          grep -R -F 'teamdarkloader.parallaxserver.online/connect' app/src/main/jni >/dev/null
+          # Keep the original private security module path: files/loader/libbgmi.so.
+          grep -Fq 'return new File(new File(context.getFilesDir(), "loader"), TRUSTED_LOADER_NAME);' app/src/main/java/com/team/dark/utils/TeamDark5.java
+          grep -Fq 'public static final String TRUSTED_LOADER_NAME = "libbgmi.so";' app/src/main/java/com/team/dark/utils/TeamDark5.java
+          grep -Fq 'SdkBlockedStatusFloat' "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/com/featurestic/box/security/SdkActivationUi.java"
+          grep -Fq 'std::min<uint64_t>(expires - now, 300)' "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/cpp/FeaturesticSignedEntitlement.cpp"
+          grep -Fq 'loadVerifiedSecurityModuleForSdk' app/src/main/java/com/team/dark/TeamDark1.java
+          grep -Fq 'TeamDark2.nativeVerifyServerLoader' app/src/main/java/com/team/dark/TeamDark1.java
+          grep -Fq 'Parallax3.runtimeAllowed()' app/src/main/java/com/team/dark/TeamDark1.java
+          grep -Fq 'SdkGameModuleBridge' "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/com/featurestic/box/app/BActivityThread.java"
+          grep -Fq '"com.pubg.imobile"' "${SDK_PROJECT_DIR}/FeaturesticBox/src/main/java/com/featurestic/box/security/SdkGameModuleBridge.java"
+          grep -F "namespace 'com.team.dark'" app/build.gradle >/dev/null
+          grep -F 'applicationId "com.team.dark"' app/build.gradle >/dev/null
+          # Keep Java and native integrity allowlists aligned with the AAR we bundle.
+          grep -Fq 'ALLOWED_NATIVE_LIBS.add("libFeaturesticCore.so")' app/src/main/java/com/team/dark/TeamDark8.java
+          grep -Fq 'oxorany("libFeaturesticCore.so")' app/src/main/jni/custom_integrity.cpp
+          if grep -Fq 'libTeamDarkCore.so' app/src/main/java/com/team/dark/TeamDark8.java app/src/main/jni/custom_integrity.cpp; then
+            echo "::error::Obsolete TeamDarkCore allowlist would reject the bundled FeaturesticBox release." >&2
+            exit 1
+          fi
+          if grep -R -E 'package com\.bgmi|import com\.bgmi|Java_com_bgmi_|applicationId "com\.bgmi"|namespace .com\.bgmi.|KESHAVFRIEND' app/src/main app/build.gradle; then
+            echo 'Old package/SDK identity remains in active TeamDark source.' >&2
+            exit 1
+          fi
+
+      - name: Build TeamDark SDK release AAR
+        working-directory: ${{ env.SDK_PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :${SDK_MODULE}:assembleRelease --no-daemon --stacktrace
+
+      - name: Install fresh FeaturesticBox SDK AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_AAR="${SDK_PROJECT_DIR}/${SDK_MODULE_DIR}/build/outputs/aar/${SDK_MODULE}-release.aar"
+          test -s "$SOURCE_AAR"
+          unzip -tq "$SOURCE_AAR"
+          unzip -Z1 "$SOURCE_AAR" | grep -q 'jni/arm64-v8a/libFeaturesticCore.so'
+          if unzip -Z1 "$SOURCE_AAR" | grep -q 'libKESHAVXOWNERCore\.so'; then
+            echo 'Old SDK native library name remains in AAR.' >&2
+            exit 1
+          fi
+          unzip -p "$SOURCE_AAR" classes.jar > /tmp/teamdark-sdk-classes.jar
+          jar tf /tmp/teamdark-sdk-classes.jar | grep -qx 'com/featurestic/box/FeaturesticBoxCore.class'
+          jar tf /tmp/teamdark-sdk-classes.jar | grep -qx 'com/featurestic/box/security/Parallax1.class'
+          jar tf /tmp/teamdark-sdk-classes.jar | grep -qx 'com/featurestic/box/security/SdkLoginPolicy.class'
+          jar tf /tmp/teamdark-sdk-classes.jar | grep -qx 'net_62v/external/MetaActivationManager.class'
+          rm -f app/libs/*.aar
+          mkdir -p app/libs
+          cp -f "$SOURCE_AAR" "${APP_AAR_PATH}"
+          cmp -s "$SOURCE_AAR" "${APP_AAR_PATH}" || {
+            echo "::error::Loader AAR bytes do not match freshly compiled SDK." >&2
+            exit 1
+          }
+          sha256sum "$SOURCE_AAR" "${APP_AAR_PATH}" | tee build-integration-info/FeaturesticBox-release.aar.sha256
+
+      - name: Compile TeamDarkLoader debug validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon
+          DEBUG_APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | head -n1)"
+          test -s "$DEBUG_APK"
+          "${ANDROID_HOME}/build-tools/34.0.0/aapt" dump badging "$DEBUG_APK"             | grep -q "package: name='com.team.dark'"
+          cp "$DEBUG_APK" app/build/outputs/apk/debug/TeamDarkLoader-debug-validation.apk
+
+      - name: Upload TeamDark debug validation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TeamDarkLoader-debug-validation
+          path: app/build/outputs/apk/debug/TeamDarkLoader-debug-validation.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Validate TeamDark release signing config
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE='app/TeamDarkParallax.jks'
+          test -s "$KEYSTORE" || { echo 'Missing app/TeamDarkParallax.jks' >&2; exit 1; }
+          grep -F "storeFile teamDarkKeystore" app/build.gradle >/dev/null
+          grep -F "keyAlias teamDarkKeyAlias" app/build.gradle >/dev/null
+          grep -F "def teamDarkKeyAlias = 'TeamDarkParallax'" app/build.gradle >/dev/null
+
+      - name: Build TeamDarkLoader release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew clean :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Verify TeamDarkLoader release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n1)"
+          test -n "$APK"
+          test -s "$APK"
+
+          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+
+          APK_CERT="$("${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --print-certs "$APK"             | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'             | tr -d ':[:space:]'             | tr '[:lower:]' '[:upper:]')"
+          test "$APK_CERT" = "$TEAM_DARK_EXPECTED_CERT_SHA256" || {
+            echo "Release APK signer mismatch: $APK_CERT" >&2
+            exit 1
+          }
+
+          AAPT="${ANDROID_HOME}/build-tools/34.0.0/aapt"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.team.dark'"
+
+          mapfile -t LIBS < <(
+            unzip -Z1 "$APK" \
+              | grep '^lib/arm64-v8a/.*\.so$' \
+              | sed 's#^lib/arm64-v8a/##' \
+              | sort
+          )
+
+          printf 'Packaged arm64 libraries:\n'
+          printf '  %s\n' "${LIBS[@]}"
+          printf '%s\n' "${LIBS[@]}" | grep -qx 'libFeaturesticCore.so'
+          printf '%s\n' "${LIBS[@]}" | grep -qx 'libTeamDarkLoader.so'
+
+          if printf '%s\n' "${LIBS[@]}" | grep -Eq 'libKESHAVXOWNERCore\.so|libKeshavLoader\.so'; then
+            echo 'Old branded native library remains packaged.' >&2
+            exit 1
+          fi
+
+          cp "$APK" app/build/outputs/apk/release/TeamDarkLoader-release.apk
+          sha256sum app/build/outputs/apk/release/TeamDarkLoader-release.apk \
+            | tee build-integration-info/TeamDarkLoader-release.apk.sha256
+
+      - name: Upload fresh FeaturesticBox SDK AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: FeaturesticBox-release-aar
+          path: ${{ env.APP_AAR_PATH }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload TeamDarkLoader release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TeamDarkLoader-release
+          path: app/build/outputs/apk/release/TeamDarkLoader-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+
+      - name: Commit verified SDK AAR to TeamDarkLoader branch
+        if: ${{ github.ref == 'refs/heads/TeamDarkLoader' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "${APP_AAR_PATH}"
+          AAR_SIZE="$(stat -c '%s' "${APP_AAR_PATH}")"
+          if [ "$AAR_SIZE" -ge 95000000 ]; then
+            echo 'AAR too large for safe Git tracking; artifact upload is available.' >&2
+            exit 1
+          fi
+          # This workflow builds against a moving SDK branch, while other
+          # commits can land on TeamDarkLoader during the (long) SDK build.
+          # Rebase the artifact on the latest remote HEAD, never force-push.
+          cp "${APP_AAR_PATH}" "${RUNNER_TEMP}/FeaturesticBox-release.aar"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4; do
+            git fetch origin TeamDarkLoader
+            git reset --hard FETCH_HEAD
+            mkdir -p app/libs
+          cp -f "${RUNNER_TEMP}/FeaturesticBox-release.aar" "${APP_AAR_PATH}"
+            git add -f "${APP_AAR_PATH}"
+            if git diff --cached --quiet; then
+              echo 'Fresh FeaturesticBox AAR already matches the committed version.'
+              exit 0
+            fi
+            git commit -m "build: sync verified FeaturesticBox AAR [skip ci]"
+            if git push origin HEAD:TeamDarkLoader; then
+              echo 'Fresh FeaturesticBox AAR committed to TeamDarkLoader.'
+              exit 0
+            fi
+            echo "::warning::Concurrent branch update during AAR sync (attempt ${attempt}/4); retrying."
+          done
+          echo "::error::Failed to sync fresh AAR after four fast-forward attempts. APK/AAR artifacts were already uploaded."
+          exit 1
+
+      - name: Upload TeamDark build info
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TeamDark-build-info
+          path: build-integration-info/
+          if-no-files-found: warn
+          retention-days: 30
