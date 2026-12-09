@@ -37,7 +37,7 @@ public final class H4kDiagProvider extends ContentProvider {
                     + " cert=" + com.parallax.box.h4k.r9.c1(ctx)
                     + " n7=" + com.parallax.box.core.z1.n7()
                     + " nY=" + com.parallax.box.core.z1.nY()
-                    + " n0=" + com.parallax.box.h4k.Q7.n0(com.parallax.box.h4k.U5.SEED)
+                    + " n0=" + com.parallax.box.h4k.Q7.n0(1512106578)
                     + " pin=3f6ad1e4a3969e539b432976b8256e9a3fc07ff3a6f7c818642590be57941c"
                     + " xposed=" + xposed + "\n";
             try (FileWriter w = new FileWriter(new File(ctx.getFilesDir(), "h4k_gate_diag.txt"), true)) {
