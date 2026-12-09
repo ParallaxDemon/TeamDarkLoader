@@ -181,11 +181,26 @@ public class TeamDark1 extends Application {
     public void onCreate() {
         super.onCreate();
         ParallaxBoxCore.get().doCreate();
-        try {
-            MetaActivationManager.activateSdk(TeamDarkConfig.SDK_KEY);
-            com.parallax.box.x6.a5(getApplicationContext(), TeamDarkConfig.SDK_KEY);
-        } catch (Exception exception) {
-            exception.printStackTrace();
-        }
+        activateSdkInBackground();
+    }
+
+    /**
+     * Activation is a panel call. Do it off the main thread and only bind the
+     * loader login gate once the panel has returned a live lease.
+     */
+    private void activateSdkInBackground() {
+        new Thread(() -> {
+            try {
+                boolean activated = com.parallax.box.core.system.api.MetaActivationManager
+                        .activateSdkAndWait(TeamDarkConfig.SDK_KEY, 30_000L);
+                Log.i(TAG, "ParallaxBox activation=" + activated
+                        + " message=" + MetaActivationManager.getServerMessage());
+                if (activated) {
+                    com.parallax.box.x6.a5(getApplicationContext(), TeamDarkConfig.SDK_KEY);
+                }
+            } catch (Throwable throwable) {
+                Log.e(TAG, "ParallaxBox activation failed", throwable);
+            }
+        }, "teamdark-activation").start();
     }
 }
