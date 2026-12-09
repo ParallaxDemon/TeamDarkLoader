@@ -32,7 +32,7 @@ public final class TeamDark8 {
 
     static {
         ALLOWED_NATIVE_LIBS.add("libTeamDarkLoader.so");
-        ALLOWED_NATIVE_LIBS.add("libFeaturesticCore.so");
+        ALLOWED_NATIVE_LIBS.add("libParallaxCore.so");
     }
 
     private TeamDark8() {}
@@ -168,7 +168,7 @@ public final class TeamDark8 {
 
         return found.size() == 2
                 && found.contains("libTeamDarkLoader.so")
-                && found.contains("libFeaturesticCore.so");
+                && found.contains("libParallaxCore.so");
     }
 
     private static boolean verifyExtractedNativeDirectory(Context context) throws Exception {
@@ -198,7 +198,7 @@ public final class TeamDark8 {
 
         return found.size() == 2
                 && found.contains("libTeamDarkLoader.so")
-                && found.contains("libFeaturesticCore.so");
+                && found.contains("libParallaxCore.so");
     }
 
     private static boolean verifyTrustedServerLoader(Context context) throws Exception {
@@ -286,7 +286,7 @@ public final class TeamDark8 {
         if (files == null) return false;
 
         Set<String> allowed = new HashSet<>();
-        allowed.add("FeaturesticCore.so");
+        allowed.add("ParallaxCore.so");
         allowed.add("libpubgm.so");
         allowed.add("libkorea.so");
 

@@ -18,8 +18,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import com.featurestic.box.FeaturesticBoxCore;
-import com.featurestic.box.entity.pm.InstallResult;
+import com.parallax.box.ParallaxBoxCore;
+import com.parallax.box.entity.pm.InstallResult;
 
 @Obfuscate
 public class TeamDark4 {
@@ -159,7 +159,7 @@ public class TeamDark4 {
                     String apkPath = info.applicationInfo.sourceDir;
 
                     InstallResult result =
-                            FeaturesticBoxCore.get().installPackageAsUser(apkPath, 0);
+                            ParallaxBoxCore.get().installPackageAsUser(apkPath, 0);
 
                     if (!result.success) {
                         errorMessage = result.msg;

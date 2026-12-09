@@ -22,8 +22,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.team.dark.utils.TeamDark4;
 import com.team.dark.utils.TeamDark7;
-import com.featurestic.box.FeaturesticBoxCore;
-import com.featurestic.box.entity.pm.InstallResult;
+import com.parallax.box.ParallaxBoxCore;
+import com.parallax.box.entity.pm.InstallResult;
 
 import org.lsposed.lsparanoid.Obfuscate;
 
@@ -185,15 +185,15 @@ public class TeamDark3 extends AppCompatActivity {
     }
 
     private void handleStart() {
-        if (FeaturesticBoxCore.get() == null) {
+        if (ParallaxBoxCore.get() == null) {
             TeamDark7.getInstance().playError();
             Toast.makeText(this, "Core is null!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (!FeaturesticBoxCore.get().isInstalled(PKG_BGMI, USER_ID)) {
+        if (!ParallaxBoxCore.get().isInstalled(PKG_BGMI, USER_ID)) {
             Toast.makeText(this, "Installing BGMI ...", Toast.LENGTH_SHORT).show();
-            InstallResult res = FeaturesticBoxCore.get().installPackageAsUser(PKG_BGMI, USER_ID);
+            InstallResult res = ParallaxBoxCore.get().installPackageAsUser(PKG_BGMI, USER_ID);
             if (res.success) {
                 forceAutoCopyObb();
             } else {
@@ -271,7 +271,7 @@ public class TeamDark3 extends AppCompatActivity {
 
     private void launchGame() {
         try {
-            FeaturesticBoxCore.get().launchApk(PKG_BGMI, USER_ID);
+            ParallaxBoxCore.get().launchApk(PKG_BGMI, USER_ID);
         } catch (Exception e) {
             TeamDark7.getInstance().playError();
             Toast.makeText(this, "Launch Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();

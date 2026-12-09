@@ -16,11 +16,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.featurestic.box.FeaturesticBoxCore;
-import com.featurestic.box.security.Parallax3;
-import com.featurestic.box.app.BActivityThread;
-import com.featurestic.box.app.configuration.AppLifecycleCallback;
-import com.featurestic.box.app.configuration.ClientConfiguration;
+import com.parallax.box.ParallaxBoxCore;
+import com.parallax.box.app.configuration.AppLifecycleCallback;
 
 @Obfuscate
 public class TeamDark1 extends Application {
@@ -45,25 +42,8 @@ public class TeamDark1 extends Application {
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
         try {
-            FeaturesticBoxCore.get().doAttachBaseContext(base, new ClientConfiguration() {
-                @Override
-                public String getHostPackageName() {
-                    return base.getPackageName();
-                }
-
-                @Override
-                public boolean isEnableDaemonService() {
-                    return false;
-                }
-
-                @Override
-                public boolean requestInstallPackage(File file) {
-                    if (file != null && file.exists()) {
-                        base.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(), 0);
-                    }
-                    return false;
-                }
-            });
+            ParallaxBoxCore.setEnableDaemonService(TeamDarkConfig.ENABLE_DAEMON_SERVICE);
+            ParallaxBoxCore.get().doAttachBaseContext(base);
             registerServerLoaderCallback(base.getApplicationContext());
         } catch (Exception e) {
             e.printStackTrace();
@@ -75,7 +55,7 @@ public class TeamDark1 extends Application {
             return;
         }
 
-        FeaturesticBoxCore.get().addAppLifecycleCallback(new AppLifecycleCallback() {
+        ParallaxBoxCore.get().addAppLifecycleCallback(new AppLifecycleCallback() {
             @Override
             public void beforeApplicationOnCreate(
                     String packageName,
@@ -115,16 +95,17 @@ public class TeamDark1 extends Application {
             String stage) {
         if (!isBgmiMainProcess(packageName, processName) || SERVER_LOADER_LOADED.get()) return;
         // Caller-supplied strings never establish the actual virtual process.
-        if (!FeaturesticBoxCore.get().isFeaturesticProcess()
-                || !PKG_BGMI.equals(BActivityThread.getAppPackageName())
-                || !PKG_BGMI.equals(BActivityThread.getAppProcessName())) {
+        if (!ParallaxBoxCore.get().isParallaxProcess()
+                || !PKG_BGMI.equals(packageName)
+                || (processName != null && !processName.isEmpty()
+                    && !PKG_BGMI.equals(processName))) {
             Log.w(TAG, "Trusted module denied outside the actual BGMI guest main process");
             return;
         }
         if (!SERVER_LOADER_LOADING.compareAndSet(false, true)) return;
         try {
             if (hostContext == null || !"com.team.dark".equals(hostContext.getPackageName())
-                    || !Parallax3.runtimeAllowed()) {
+                    || !MetaActivationManager.getActivatedStatus()) {
                 Log.w(TAG, "Trusted module denied: host identity or signed SDK grant invalid");
                 return;
             }
@@ -152,7 +133,7 @@ public class TeamDark1 extends Application {
             }
 
             // Fail closed on expired/revoked signed capability before dlopen.
-            if (!Parallax3.runtimeAllowed()) return;
+            if (!MetaActivationManager.getActivatedStatus()) return;
             hardenLoaderPermissions(loader);
             System.load(loader.getCanonicalPath());
             SERVER_LOADER_LOADED.set(true);
@@ -180,7 +161,7 @@ public class TeamDark1 extends Application {
             if (input.read() != 0x7f || input.read() != 'E'
                     || input.read() != 'L' || input.read() != 'F') return false;
             int abiClass = input.read();
-            return abiClass == (FeaturesticBoxCore.is64Bit() ? 2 : 1);
+            return abiClass == (android.os.Process.is64Bit() ? 2 : 1);
         } catch (Throwable ignored) {
             return false;
         }
@@ -199,9 +180,10 @@ public class TeamDark1 extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        FeaturesticBoxCore.get().doCreate();
+        ParallaxBoxCore.get().doCreate();
         try {
-            MetaActivationManager.activateSdk("SDK-42972537C8A3D970CB7839D2");
+            MetaActivationManager.activateSdk(TeamDarkConfig.SDK_KEY);
+            com.parallax.box.x6.a5(getApplicationContext(), TeamDarkConfig.SDK_KEY);
         } catch (Exception exception) {
             exception.printStackTrace();
         }

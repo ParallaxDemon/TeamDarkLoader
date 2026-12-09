@@ -29,11 +29,11 @@ static std::string baseName(const std::string &path) {
 
 static bool isAllowedPackagedLibName(const std::string &name) {
     return name == std::string(oxorany("libTeamDarkLoader.so"))
-        || name == std::string(oxorany("libFeaturesticCore.so"));
+        || name == std::string(oxorany("libParallaxCore.so"));
 }
 
 static bool isAllowedSdkStoredArtifact(const std::string &name) {
-    return name == std::string(oxorany("FeaturesticCore.so"))
+    return name == std::string(oxorany("ParallaxCore.so"))
         || name == std::string(oxorany("libpubgm.so"))
         || name == std::string(oxorany("libbgmi.so"));
 }
@@ -149,7 +149,7 @@ static bool verifyNativeDirectory(const std::string &dirPath) {
         }
 
         if (name == std::string(oxorany("libTeamDarkLoader.so"))) foundLoader = true;
-        if (name == std::string(oxorany("libFeaturesticCore.so"))) foundCore = true;
+        if (name == std::string(oxorany("libParallaxCore.so"))) foundCore = true;
     }
 
     closedir(dir);
@@ -272,7 +272,7 @@ static bool verifyProcessMaps(
     const std::string trustedSdkRuntime =
             noBackupDir
             + std::string(oxorany("/native/"))
-            + std::string(oxorany("FeaturesticCore.so"));
+            + std::string(oxorany("ParallaxCore.so"));
 
     std::ifstream maps(std::string(oxorany("/proc/self/maps")));
     if (!maps.is_open()) return false;
@@ -440,9 +440,9 @@ bool run(JNIEnv *env, jobject context) {
      * Put your private integrity code below.
      *
      * Built-in checks above enforce:
-     * - libTeamDarkLoader + FeaturesticCore packaged allowlist
+     * - libTeamDarkLoader + ParallaxCore packaged allowlist
      * - exact encrypted-bound files/loader/libbgmi.so exception
-     * - exact FeaturesticBox SDK no_backup/native runtime compatibility
+     * - exact ParallaxBox SDK no_backup/native runtime compatibility
      * - owner-only/ELF checks for SDK-staged native artifacts
      * - rejection of other app-private/external/temp mapped .so files
      *
