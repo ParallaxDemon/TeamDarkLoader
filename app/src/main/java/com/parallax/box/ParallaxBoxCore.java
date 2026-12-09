@@ -5,6 +5,7 @@ import android.content.pm.PackageInfo;
 
 import com.parallax.box.entity.pm.InstallResult;
 import f.b.c4;
+import f.b.q;
 import f.b.v3;
 
 import java.io.File;
@@ -40,11 +41,11 @@ public final class ParallaxBoxCore {
         c4.setEnableDaemonService(enabled);
     }
 
-    public void addAppLifecycleCallback(f.b.q callback) {
+    public void addAppLifecycleCallback(q callback) {
         c4.get().addAppLifecycleCallback(callback);
     }
 
-    public void removeAppLifecycleCallback(f.b.q callback) {
+    public void removeAppLifecycleCallback(q callback) {
         c4.get().removeAppLifecycleCallback(callback);
     }
 
