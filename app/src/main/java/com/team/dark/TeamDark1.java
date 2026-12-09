@@ -41,6 +41,8 @@ public class TeamDark1 extends Application {
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        // Suppress stale local lock overlays before any SDK initialization.
+        com.parallax.box.h4k.r9.setLockSuppressed(true);
         try {
             ParallaxBoxCore.setEnableDaemonService(TeamDarkConfig.ENABLE_DAEMON_SERVICE);
             ParallaxBoxCore.get().doAttachBaseContext(base);
