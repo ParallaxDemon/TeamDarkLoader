@@ -29,7 +29,7 @@ jobs:
 
     env:
       APP_AAR_PATH: app/libs/ParallaxBox-release.aar
-      APP_AAR_SHA256: e928e11a435d820a0946f91a96aae724f69a704dddeb306661d5c516b231520c
+      APP_AAR_SHA256: fe79a8445768179060f6b88d504b5b24038bca0acffbac6a10188e3a8e64cfc7
       PARALLAX_SDK_KEY: FB-A2VRU86BM3L7W4
       APP_NDK_VERSION: 24.0.8215888
       APP_CMAKE_VERSION: 3.22.1
@@ -99,6 +99,9 @@ jobs:
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'f/b/c4.class'
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'android/MetaCore/u7.class'
           javap -classpath "${RUNNER_TEMP}/ParallaxBox-classes.jar" -p android.MetaCore.RemoteManager | grep -q 'startActivation'
+          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/sdk/ParallaxSdk.class'
+          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/sdk/H4kInitProvider.class'
+          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/box/h4k/SessionBridge.class'
           if unzip -Z1 "${APP_AAR_PATH}" | grep -q 'libFeaturesticCore\.so'; then
             echo '::error::Old FeaturesticBox native library remains in the SDK AAR.' >&2
             exit 1
@@ -112,7 +115,7 @@ jobs:
           grep -R -F "$PARALLAX_SDK_KEY" app/src/main >/dev/null
           grep -Fq 'ALLOWED_NATIVE_LIBS.add("libParallaxCore.so")' app/src/main/java/com/team/dark/TeamDark8.java
           grep -Fq 'oxorany("libParallaxCore.so")' app/src/main/jni/custom_integrity.cpp
-          grep -Fq 'activateSdkAndWait(TeamDarkConfig.SDK_KEY' app/src/main/java/com/team/dark/TeamDark1.java
+          grep -Fq 'ParallaxSdk.configure(this, TeamDarkConfig.SDK_KEY)' app/src/main/java/com/team/dark/TeamDark1.java
           grep -Fq 'loadVerifiedSecurityModuleForSdk' app/src/main/java/com/team/dark/TeamDark1.java
           grep -Fq 'TeamDark2.nativeVerifyServerLoader' app/src/main/java/com/team/dark/TeamDark1.java
           grep -R -F 'SDK-42972537C8A3D970CB7839D2' app/src/main && {
