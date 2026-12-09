@@ -191,55 +191,16 @@ public class TeamDark1 extends Application {
     private void activateSdkInBackground() {
         new Thread(() -> {
             try {
-                logSdkGates();
                 boolean activated = com.parallax.box.core.system.api.MetaActivationManager
                         .activateSdkAndWait(TeamDarkConfig.SDK_KEY, 30_000L);
                 Log.i(TAG, "ParallaxBox activation=" + activated
                         + " message=" + MetaActivationManager.getServerMessage());
                 if (activated) {
-                    boolean gate = com.parallax.box.x6.a5(getApplicationContext(), TeamDarkConfig.SDK_KEY);
-                    try (java.io.FileWriter w = new java.io.FileWriter(
-                            new java.io.File(getFilesDir(), "sdk_gate_diag.txt"), true)) {
-                        w.write("a5=" + gate + "\n");
-                    } catch (Throwable ignored) {
-                    }
+                    com.parallax.box.x6.a5(getApplicationContext(), TeamDarkConfig.SDK_KEY);
                 }
             } catch (Throwable throwable) {
                 Log.e(TAG, "ParallaxBox activation failed", throwable);
             }
         }, "teamdark-activation").start();
-    }
-
-    private void logSdkGates() {
-        try {
-            boolean xposed = false;
-            for (String name : new String[]{
-                    "de.robv.android.xposed.XposedBridge",
-                    "de.robv.android.xposed.XposedHelpers",
-                    "org.lsposed.lspd.core.LSPosedCore"}) {
-                try {
-                    Class.forName(name);
-                    xposed = true;
-                } catch (Throwable ignored) {
-                }
-            }
-            String line = "SDK-GATE p8=" + com.parallax.box.h4k.p8.ok(getApplicationContext())
-                    + " a3=" + com.parallax.box.h4k.r9.a3(getApplicationContext())
-                    + " cert=" + com.parallax.box.h4k.r9.c1(getApplicationContext())
-                    + " n7=" + com.parallax.box.core.z1.n7()
-                    + " nY=" + com.parallax.box.core.z1.nY()
-                    + " dbg=" + android.os.Debug.isDebuggerConnected()
-                    + " xposed=" + xposed + "\n";
-            try (java.io.FileWriter w = new java.io.FileWriter(
-                    new java.io.File(getFilesDir(), "sdk_gate_diag.txt"), true)) {
-                w.write(line);
-            }
-        } catch (Throwable throwable) {
-            try (java.io.FileWriter w = new java.io.FileWriter(
-                    new java.io.File(getFilesDir(), "sdk_gate_diag.txt"), true)) {
-                w.write("SDK-GATE probe failed: " + throwable + "\n");
-            } catch (Throwable ignored) {
-            }
-        }
     }
 }
