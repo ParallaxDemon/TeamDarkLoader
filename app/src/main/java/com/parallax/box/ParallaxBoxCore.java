@@ -40,6 +40,14 @@ public final class ParallaxBoxCore {
         c4.setEnableDaemonService(enabled);
     }
 
+    public void addAppLifecycleCallback(f.b.q callback) {
+        c4.get().addAppLifecycleCallback(callback);
+    }
+
+    public void removeAppLifecycleCallback(f.b.q callback) {
+        c4.get().removeAppLifecycleCallback(callback);
+    }
+
     public static void setHideRoot(boolean enabled) {
         c4.setHideRoot(enabled);
     }
