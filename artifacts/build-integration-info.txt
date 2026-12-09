@@ -1,4 +1,0 @@
-parallax_aar_sha256=e928e11a435d820a0946f91a96aae724f69a704dddeb306661d5c516b231520c
-loader_sha=cb6318cb5bfefb1639a55f581250d7eafeec12a5
-sdk_key=FB-A2VRU86BM3L7W4
-c436dce3d0a5fee6e37c350aaf06bc6619ff8de4d61878b5944c09fb9b587427  app/build/outputs/apk/release/TeamDarkLoader-release.apk
