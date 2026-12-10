@@ -66,11 +66,11 @@ public final class ParallaxBoxCore {
     }
 
     public static boolean loadCustomLibrary(String pathOrName) {
-        return com.parallax.box.core.z1.loadCustomLibrary(pathOrName);
+        return com.parallax.box.core.NativeSdkBridge.loadCustomLibrary(pathOrName);
     }
 
     public boolean unlockLoaderLoginGate(String key) {
-        return x6.a5(getContext(), key);
+        return LoaderSessionGate.a5(getContext(), key);
     }
 
     public Thread.UncaughtExceptionHandler getExceptionHandler() {
