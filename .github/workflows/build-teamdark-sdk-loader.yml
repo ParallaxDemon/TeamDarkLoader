@@ -96,8 +96,8 @@ jobs:
           unzip -Z1 "${APP_AAR_PATH}" | grep -qx 'jni/arm64-v8a/libParallaxCore.so'
           unzip -p "${APP_AAR_PATH}" classes.jar > "${RUNNER_TEMP}/ParallaxBox-classes.jar"
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'net_62v/external/MetaActivationManager.class'
-          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'f/b/c4.class'
-          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'android/MetaCore/u7.class'
+          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'f/b/f4.class'
+          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'android/MetaCore/PanelActivationClient.class'
           javap -classpath "${RUNNER_TEMP}/ParallaxBox-classes.jar" -p android.MetaCore.RemoteManager | grep -q 'startActivation'
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/sdk/ParallaxSdk.class'
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/sdk/H4kInitProvider.class'
