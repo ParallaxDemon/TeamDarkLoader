@@ -66,7 +66,7 @@ public final class ParallaxBoxCore {
     }
 
     public static boolean loadCustomLibrary(String pathOrName) {
-        return f.b.f4.loadCustomLibrary(pathOrName);
+        return f4.loadCustomLibrary(pathOrName);
     }
 
     public boolean unlockLoaderLoginGate(String key) {
