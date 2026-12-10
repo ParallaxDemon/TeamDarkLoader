@@ -29,7 +29,7 @@ jobs:
 
     env:
       APP_AAR_PATH: app/libs/ParallaxBox-release.aar
-      APP_AAR_SHA256: 707534bb64799825615664ce3deb55a4732122e0dbfc3f296e5a647178c90858
+      APP_AAR_SHA256: dbc878290988aef58f59c1128fe41d18ccfc530e247d4228f822e8fe0e6907ac
       PARALLAX_SDK_KEY: FB-A2VRU86BM3L7W4
       APP_NDK_VERSION: 24.0.8215888
       APP_CMAKE_VERSION: 3.22.1
@@ -96,9 +96,9 @@ jobs:
           unzip -Z1 "${APP_AAR_PATH}" | grep -qx 'jni/arm64-v8a/libParallaxCore.so'
           unzip -p "${APP_AAR_PATH}" classes.jar > "${RUNNER_TEMP}/ParallaxBox-classes.jar"
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'net_62v/external/MetaActivationManager.class'
-          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'f/b/c4.class'
-          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'android/MetaCore/u7.class'
-          javap -classpath "${RUNNER_TEMP}/ParallaxBox-classes.jar" -p android.MetaCore.RemoteManager | grep -q 'startActivation'
+          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'f/b/d4.class'
+          jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/box/core/RNative.class'
+          javap -classpath "${RUNNER_TEMP}/ParallaxBox-classes.jar" -p android.MetaCore.RemoteManager | grep -q 'getActivatedSdk'
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/sdk/ParallaxSdk.class'
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/sdk/H4kInitProvider.class'
           jar tf "${RUNNER_TEMP}/ParallaxBox-classes.jar" | grep -qx 'com/parallax/box/h4k/SessionBridge.class'

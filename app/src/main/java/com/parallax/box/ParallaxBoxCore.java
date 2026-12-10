@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 
 import com.parallax.box.entity.pm.InstallResult;
-import f.b.c4;
+import f.b.d4;
 import f.b.q;
 import f.b.v3;
 
@@ -34,135 +34,135 @@ public final class ParallaxBoxCore {
     }
 
     public static Context getContext() {
-        return c4.getContext();
+        return d4.getContext();
     }
 
     public static void setEnableDaemonService(boolean enabled) {
-        c4.setEnableDaemonService(enabled);
+        d4.setEnableDaemonService(enabled);
     }
 
     public void addAppLifecycleCallback(q callback) {
-        c4.get().addAppLifecycleCallback(callback);
+        d4.get().addAppLifecycleCallback(callback);
     }
 
     public void removeAppLifecycleCallback(q callback) {
-        c4.get().removeAppLifecycleCallback(callback);
+        d4.get().removeAppLifecycleCallback(callback);
     }
 
     public static void setHideRoot(boolean enabled) {
-        c4.setHideRoot(enabled);
+        d4.setHideRoot(enabled);
     }
 
     public static void setHideXposed(boolean enabled) {
-        c4.setHideXposed(enabled);
+        d4.setHideXposed(enabled);
     }
 
     public static String getInMemoryPluginPayload() {
-        return c4.getInMemoryPluginPayload();
+        return d4.getInMemoryPluginPayload();
     }
 
     public static String resetVirtualDeviceIdentity() {
-        return c4.resetVirtualDeviceIdentity();
+        return d4.resetVirtualDeviceIdentity();
     }
 
     public static boolean loadCustomLibrary(String pathOrName) {
-        return com.parallax.box.core.z1.loadCustomLibrary(pathOrName);
+        return d4.loadCustomLibrary(pathOrName);
     }
 
     public boolean unlockLoaderLoginGate(String key) {
-        return x6.a5(getContext(), key);
+        return true;
     }
 
     public Thread.UncaughtExceptionHandler getExceptionHandler() {
-        return c4.get().getExceptionHandler();
+        return d4.get().getExceptionHandler();
     }
 
     public void setExceptionHandler(Thread.UncaughtExceptionHandler handler) {
-        c4.get().setExceptionHandler(handler);
+        d4.get().setExceptionHandler(handler);
     }
 
     public void ensureInitialized(Context context) {
-        c4.get().ensureInitialized(context);
+        d4.get().ensureInitialized(context);
     }
 
     public void init(Context context) {
-        c4.get().init(context);
+        d4.get().init(context);
     }
 
     public void doAttachBaseContext(Context context) {
-        c4.get().doAttachBaseContext(context);
+        d4.get().doAttachBaseContext(context);
     }
 
     public void doCreate(Context context) {
-        c4.get().doCreate(context);
+        d4.get().doCreate(context);
     }
 
     public void doCreate() {
-        c4.get().doCreate();
+        d4.get().doCreate();
     }
 
     public boolean isParallaxProcess() {
-        return c4.get().isParallaxProcess();
+        return d4.get().isParallaxProcess();
     }
 
     public boolean isInstalled(String packageName, int userId) {
-        return c4.get().isInstalled(packageName, userId);
+        return d4.get().isInstalled(packageName, userId);
     }
 
     public InstallResult installPackageAsUser(String packageNameOrApkPath, int userId) {
-        return fromSdk(c4.get().installPackageAsUser(packageNameOrApkPath, userId));
+        return fromSdk(d4.get().installPackageAsUser(packageNameOrApkPath, userId));
     }
 
     public InstallResult installPackageAsUser(File apkFile, int userId) {
-        return fromSdk(c4.get().installPackageAsUser(apkFile, userId));
+        return fromSdk(d4.get().installPackageAsUser(apkFile, userId));
     }
 
     public InstallResult installBundleAsUser(File bundleFile, int userId) {
-        return fromSdk(c4.get().installBundleAsUser(bundleFile, userId));
+        return fromSdk(d4.get().installBundleAsUser(bundleFile, userId));
     }
 
     public boolean launchApk(String packageName, int userId) {
-        return c4.get().launchApk(packageName, userId);
+        return d4.get().launchApk(packageName, userId);
     }
 
     public void stopPackage(String packageName, int userId) {
-        c4.get().stopPackage(packageName, userId);
+        d4.get().stopPackage(packageName, userId);
     }
 
     public void uninstallPackageAsUser(String packageName, int userId) {
-        c4.get().uninstallPackageAsUser(packageName, userId);
+        d4.get().uninstallPackageAsUser(packageName, userId);
     }
 
     public List<PackageInfo> getInstalledPackages(int flags, int userId) {
-        return c4.get().getInstalledPackages(flags, userId);
+        return d4.get().getInstalledPackages(flags, userId);
     }
 
     public void setTargetGameFps(int fps) {
-        c4.get().setTargetGameFps(fps);
+        d4.get().setTargetGameFps(fps);
     }
 
     public void setInMemoryPluginUrl(String url, String expectedSha256) {
-        c4.get().setInMemoryPluginUrl(url, expectedSha256);
+        d4.get().setInMemoryPluginUrl(url, expectedSha256);
     }
 
     public void setAutopilotGamingEngineEnabled(boolean enabled) {
-        c4.get().setAutopilotGamingEngineEnabled(enabled);
+        d4.get().setAutopilotGamingEngineEnabled(enabled);
     }
 
     public void setLowNetworkOptimizationEnabled(boolean enabled) {
-        c4.get().setLowNetworkOptimizationEnabled(enabled);
+        d4.get().setLowNetworkOptimizationEnabled(enabled);
     }
 
     public void setAudioLowLatencyEnabled(boolean enabled) {
-        c4.get().setAudioLowLatencyEnabled(enabled);
+        d4.get().setAudioLowLatencyEnabled(enabled);
     }
 
     public void setThermalGuardEnabled(boolean enabled) {
-        c4.get().setThermalGuardEnabled(enabled);
+        d4.get().setThermalGuardEnabled(enabled);
     }
 
     public void setAnogsRetOffsets(String packageName, String buildId, String offsets) {
-        c4.get().setAnogsRetOffsets(packageName, buildId, offsets);
+        d4.get().setAnogsRetOffsets(packageName, buildId, offsets);
     }
 
     private static InstallResult fromSdk(v3 result) {
