@@ -4,9 +4,9 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 
 import com.parallax.box.entity.pm.InstallResult;
-import f.b.c4;
+import f.b.f4;
 import f.b.q;
-import f.b.v3;
+import f.b.x3;
 
 import java.io.File;
 import java.util.List;
@@ -66,7 +66,7 @@ public final class ParallaxBoxCore {
     }
 
     public static boolean loadCustomLibrary(String pathOrName) {
-        return com.parallax.box.core.NativeSdkBridge.loadCustomLibrary(pathOrName);
+        return f.b.f4.loadCustomLibrary(pathOrName);
     }
 
     public boolean unlockLoaderLoginGate(String key) {
@@ -165,7 +165,7 @@ public final class ParallaxBoxCore {
         c4.get().setAnogsRetOffsets(packageName, buildId, offsets);
     }
 
-    private static InstallResult fromSdk(v3 result) {
+    private static InstallResult fromSdk(f.b.x3 result) {
         InstallResult out = new InstallResult();
         if (result == null) {
             out.success = false;
